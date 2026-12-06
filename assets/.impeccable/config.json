@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "kurum_oyun_motorlari/talent14/sirk-quiz/index.html"
+        ],
+        "createdAt": "2026-12-06T13:35:00.819Z",
+        "reason": "Claude: neon glow is the original sirk-quiz game's look (Ben's own repo), kept as designed"
+      }
+    ]
+  }
+}

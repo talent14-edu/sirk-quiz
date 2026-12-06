@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sirk Quiz Arenası</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-color: #FFD700;
+            --q-font-color: rgb(58, 118, 168);
+        }
+
+        * { box-sizing: border-box; user-select: none; transition: background 0.3s ease, color 0.3s ease, border-color 0.3s ease; }
+
+        html, body { height: 100%; }
+        body {
+            margin: 0; font-family: 'Fredoka', sans-serif;
+            background: #2a0a12 url('assets/sirk_login.webp') no-repeat center center;
+            background-size: cover; color: white; overflow: hidden;
+            display: flex; justify-content: center; align-items: center;
+        }
+        body.arena { background-image: url('assets/sirk_bg.webp'); }
+        body::before { content: ''; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.35); z-index: -1; }
+
+        /* --- GİRİŞ --- */
+        #wizard-screen { text-align: center; background: rgba(0,0,0,0.78); padding: clamp(24px, 5vh, 50px) clamp(24px, 4vw, 50px); border-radius: 40px; border: 4px solid var(--neon-color); box-shadow: 0 0 30px var(--neon-color); z-index: 10; width: min(92vw, 620px); }
+        #wizard-title { color: var(--neon-color); font-size: clamp(26px, 5.5vh, 45px); margin: 0 0 12px; line-height: 1.15; }
+        #wizard-sub { margin: 0 0 22px; font-size: clamp(15px, 2.4vh, 18px); }
+        #neon-picker { width: 90px; height: 54px; cursor: pointer; border: none; background: none; margin-bottom: 22px; }
+        .big-btn { width: 100%; padding: clamp(14px, 2.6vh, 20px); background: var(--neon-color); border: none; border-radius: 30px; font-size: clamp(18px, 3vh, 24px); font-weight: 700; cursor: pointer; font-family: 'Fredoka'; color: #2a1200; }
+
+        /* --- HP BARS --- */
+        #hud { position: absolute; top: 0; left: 0; width: 100%; display: flex; justify-content: space-between; padding: clamp(10px, 3vh, 25px) clamp(70px, 6vw, 90px) 0 clamp(14px, 3vw, 40px); gap: 16px; z-index: 100; }
+        .hp-card { background: rgba(0, 0, 0, 0.6); padding: clamp(8px, 1.6vh, 15px) clamp(12px, 2vw, 25px); border-radius: 25px; border: 2px solid var(--neon-color); width: 42%; backdrop-filter: blur(10px); }
+        .hp-label { font-size: clamp(13px, 2.2vh, 18px); font-weight: 700; margin-bottom: 8px; color: var(--neon-color); }
+        .hp-bar { height: clamp(12px, 2vh, 18px); background: #222; border-radius: 10px; overflow: hidden; border: 1px solid rgba(255,255,255,0.2); }
+        .hp-fill { height: 100%; width: 0%; transition: width 0.8s cubic-bezier(0.17, 0.67, 0.83, 0.67); }
+        #player-hp-fill { background: linear-gradient(90deg, #00FF00, #ADFF2F); box-shadow: 0 0 15px #00FF00; }
+        #enemy-hp-fill { background: linear-gradient(90deg, #FF0000, #FF4500); box-shadow: 0 0 15px #FF0000; }
+
+        .exit-game-btn { position: absolute; top: clamp(10px, 3vh, 25px); right: clamp(10px, 2vw, 25px); width: 46px; height: 46px; background: #ff3333; border-radius: 50%; color: white; border: 3px solid white; display: flex; justify-content: center; align-items: center; cursor: pointer; z-index: 1000; font-weight: bold; font-size: 20px; }
+
+        /* --- SAHNE --- */
+        #game-screen { display: none; width: 100%; height: 100%; flex-direction: column; position: relative; }
+        .stage { height: 28vh; display: flex; justify-content: space-between; align-items: center; padding: 0 12%; margin-top: clamp(70px, 14vh, 120px); }
+        .sprite-box { position: relative; display: flex; justify-content: center; align-items: center; animation: float 4s ease-in-out infinite; }
+        .neon-halo { position: absolute; width: 18vh; height: 18vh; background: radial-gradient(circle, var(--neon-color) 0%, transparent 70%); opacity: 0.5; filter: blur(20px); z-index: 1; animation: pulse 2s infinite alternate; }
+        .sprite { font-size: clamp(56px, 13vh, 110px); z-index: 2; filter: drop-shadow(0 0 20px black); }
+
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(2.5vh); } }
+        @keyframes pulse { from { opacity: 0.3; transform: scale(0.85); } to { opacity: 0.7; transform: scale(1.1); } }
+        @keyframes slideInUp { from { transform: translateY(100px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .slide-up-anim { animation: slideInUp 0.6s cubic-bezier(0.23, 1, 0.32, 1) forwards; }
+
+        /* --- SORU ALANI --- */
+        .panel-wrap { flex-grow: 1; display: flex; justify-content: center; align-items: center; padding: 0 0 clamp(14px, 4vh, 40px); }
+        .control-panel { width: 95%; max-width: 1150px; padding: clamp(18px, 4.5vh, 50px) clamp(18px, 3.5vw, 50px); background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(15px); border: 5px solid var(--neon-color); border-radius: clamp(26px, 5vh, 50px); display: flex; flex-direction: column; align-items: center; position: relative; }
+        #q-counter { position: absolute; top: clamp(8px, 2vh, 20px); right: clamp(18px, 3vw, 40px); font-weight: 700; color: var(--neon-color); font-size: clamp(13px, 2.2vh, 18px); }
+        #q-text { font-size: clamp(19px, 4.2vh, 34px); font-weight: 700; color: #FFF; text-align: center; margin: clamp(8px, 1.5vh, 12px) 0 clamp(14px, 3.5vh, 35px); text-shadow: 2px 2px 10px black; line-height: 1.25; }
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(10px, 2vh, 20px); width: 100%; }
+        .opt-btn { background: var(--q-font-color); border: none; color: white; padding: clamp(12px, 2.6vh, 22px); border-radius: 18px; cursor: pointer; font-size: clamp(16px, 3vh, 24px); font-weight: 700; box-shadow: 0 8px 0px #2a5275; font-family: 'Fredoka'; line-height: 1.2; }
+        .opt-btn:hover { filter: brightness(1.12); }
+        .opt-btn:active { transform: translateY(4px); box-shadow: 0 4px 0px #2a5275; }
+
+        /* --- POP-UP --- */
+        #video-popup { position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(10px); display: none; justify-content: center; align-items: center; z-index: 5000; }
+        #video-container { width: 90%; max-width: 800px; max-height: 94vh; background: rgba(20, 0, 0, 0.95); border: 8px solid var(--neon-color); border-radius: 40px; padding: clamp(14px, 3vh, 25px); display: flex; flex-direction: column; gap: clamp(10px, 2vh, 20px); position: relative; }
+        .video-wrapper { position: relative; border-radius: 15px; border: 2px solid rgba(255,255,255,0.1); overflow: hidden; min-height: 22vh; display: flex; justify-content: center; align-items: center; background: #000; }
+        video { width: 100%; display: block; max-height: 42vh; object-fit: cover; }
+        #video-placeholder { position: absolute; inset: 0; display: flex; justify-content: center; align-items: center; font-size: clamp(26px, 5vh, 40px); font-weight: bold; background: #000; z-index: 2; text-align: center; padding: 10px; }
+        #info-box { background: rgba(255, 255, 255, 0.08); border: 2px solid var(--neon-color); border-radius: 20px; padding: clamp(12px, 2vh, 20px); display: none; flex-direction: row; align-items: center; gap: 20px; }
+        .info-emoji { font-size: 40px; }
+        .info-content { flex: 1; }
+        .info-title { color: var(--neon-color); font-weight: 700; font-size: 19px; margin-bottom: 5px; display: block; }
+        .info-desc { font-size: clamp(14px, 2.3vh, 17px); color: #eee; line-height: 1.4; margin: 0; white-space: pre-line; }
+        #motivation-text { text-align: center; font-size: clamp(24px, 4.5vh, 35px); font-weight: 700; }
+        .close-btn { position: absolute; top: -22px; right: -22px; width: 52px; height: 52px; background: #ff3333; border-radius: 50%; color: white; display: flex; justify-content: center; align-items: center; cursor: pointer; font-size: 24px; border: 4px solid white; z-index: 5001; }
+        #next-btn { align-self: center; padding: 12px 36px; background: var(--neon-color); border: none; border-radius: 26px; font-size: 20px; font-weight: 700; cursor: pointer; font-family: 'Fredoka'; color: #2a1200; }
+
+        /* --- SONUÇ --- */
+        #result-modal { position: fixed; inset: 0; background: #000; display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 9999; text-align: center; padding: 20px; }
+        .result-frame { width: min(80vw, 600px); border-radius: 30px; border: 6px solid var(--neon-color); margin-bottom: clamp(14px, 3vh, 30px); box-shadow: 0 0 50px var(--neon-color); overflow: hidden; }
+        .result-img { width: 100%; display: block; max-height: 50vh; object-fit: cover; }
+        /* sirk_lost.webp üstte gömülü Türkçe "OYUN BİTTİ" yazısı taşıyor; başka dilde o kısım kırpılır */
+        .result-img.kirp { object-position: center bottom; aspect-ratio: 1024 / 400; }
+        .result-title { font-size: clamp(24px, 5vh, 40px); color: var(--neon-color); margin-bottom: 12px; padding: 0 20px; }
+        .result-score { font-size: clamp(17px, 3vh, 24px); margin-bottom: clamp(16px, 3vh, 30px); color: #fff; }
+    </style>
+</head>
+<body>
+
+    <audio id="snd-success" src="assets/correct.wav" preload="auto"></audio>
+    <audio id="snd-fail" src="assets/wrong.wav" preload="auto"></audio>
+    <audio id="snd-win" src="assets/applause.wav" preload="auto"></audio>
+    <audio id="snd-lose" src="assets/lost_show.wav" preload="auto"></audio>
+
+    <div id="wizard-screen">
+        <h1 id="wizard-title">SİRK QUIZ ARENASI</h1>
+        <p id="wizard-sub">Rengini Seç ve Gösteriyi Başlat!</p>
+        <input type="color" id="neon-picker" value="#FFD700" oninput="updateColor(this.value)">
+        <button class="big-btn" id="start-btn" onclick="startGame()">SAHNEYE ÇIK ▶</button>
+    </div>
+
+    <div id="game-screen">
+        <div class="exit-game-btn" onclick="exitGame()">✕</div>
+        <div id="hud">
+            <div class="hp-card"><div class="hp-label" id="lbl-player">🤡 SİRK EKİBİ</div><div class="hp-bar"><div id="player-hp-fill" class="hp-fill"></div></div></div>
+            <div class="hp-card" style="text-align:left"><div class="hp-label" id="lbl-enemy">🦁 ASLANLAR</div><div class="hp-bar"><div id="enemy-hp-fill" class="hp-fill"></div></div></div>
+        </div>
+        <div class="stage">
+            <div class="sprite-box"><div class="neon-halo"></div><div class="sprite">🤡</div></div>
+            <div class="sprite-box"><div class="neon-halo" style="background: radial-gradient(circle, #ff4500 0%, transparent 70%);"></div><div class="sprite">🦁</div></div>
+        </div>
+        <div class="panel-wrap">
+            <div class="control-panel">
+                <div id="q-counter"></div><div id="q-text"></div><div class="options-grid" id="opt-container"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="video-popup">
+        <div id="video-container">
+            <div class="close-btn" onclick="closePopup()">✕</div>
+            <div class="video-wrapper">
+                <div id="video-placeholder"></div>
+                <video id="arena-video" muted playsinline preload="auto"></video>
+            </div>
+            <div id="info-box"><div class="info-emoji">💡</div><div class="info-content"><span class="info-title" id="info-title">BİLGİ NOTU</span><p class="info-desc" id="info-text"></p></div></div>
+            <div id="motivation-text"></div>
+            <button id="next-btn" onclick="closePopup()">DEVAM ▶</button>
+        </div>
+    </div>
+
+    <div id="result-modal">
+        <div class="result-frame"><img id="result-img" class="result-img" src="assets/sirk_win.webp" alt=""></div>
+        <div id="result-title" class="result-title"></div>
+        <div id="result-score" class="result-score"></div>
+        <button class="big-btn" style="width:auto; padding:18px 50px" id="again-btn" onclick="restartGame()">TEKRAR DENE 🔄</button>
+    </div>
+
+    <script>
+        /*
+         * AI verisi (boot.js -> window.OYUN_VERISI), "quiz" şeması:
+         * { "baslik": "Kesirler Sirki", "dil": "tr" | "en",
+         *   "sorular": [ { "s": "soru", "c": ["A","B","C","D"], "d": 0, "a": "kısa açıklama" } ] }
+         * Şıklar oyunda karıştırılır; "d" yalnızca hangi şıkkın doğru olduğunu söyler.
+         */
+        const V = window.OYUN_VERISI || {};
+        const DIL = String(V.dil || "tr").toLowerCase().startsWith("en") ? "en" : "tr";
+        const T = {
+            tr: { baslik: "GEOMETRİ SİRKİ", alt: "Rengini Seç ve Gösteriyi Başlat!", basla: "SAHNEYE ÇIK ▶", oyuncu: "🤡 SİRK EKİBİ", rakip: "🦁 ASLANLAR",
+                  soru: "SORU", dogruCevap: "DOĞRU CEVAP! ✅", yanlisCevap: "YANLIŞ CEVAP! ❌", harika: "HARİKASIN! ⭐", dikkat: "DİKKAT ET! 😱",
+                  bilgi: "BİLGİ NOTU", dogru: "Doğru", devam: "DEVAM ▶", kazandin: "TEBRİKLER! ARENANIN ŞAMPİYONU OLDUN!",
+                  kaybettin: "GÖSTERİ BİTTİ... ASLANLAR DAHA GÜÇLÜYDÜ.", skor: (d, n) => `${n} sorudan ${d} doğru`, tekrar: "TEKRAR DENE 🔄" },
+            en: { baslik: "QUIZ CIRCUS", alt: "Pick your colour and start the show!", basla: "START THE SHOW ▶", oyuncu: "🤡 CIRCUS CREW", rakip: "🦁 LIONS",
+                  soru: "QUESTION", dogruCevap: "CORRECT! ✅", yanlisCevap: "WRONG! ❌", harika: "AMAZING! ⭐", dikkat: "WATCH OUT! 😱",
+                  bilgi: "DID YOU KNOW?", dogru: "Answer", devam: "NEXT ▶", kazandin: "BRAVO! YOU ARE THE ARENA CHAMPION!",
+                  kaybettin: "SHOW'S OVER... THE LIONS WERE STRONGER.", skor: (d, n) => `${d} of ${n} correct`, tekrar: "PLAY AGAIN 🔄" }
+        }[DIL];
+        document.documentElement.lang = DIL;
+
+        // Veri yoksa ya da bozuksa oyun kendi örnek sorularıyla açılır
+        const ORNEK = [
+            { s: "Üçgenin iç açılar toplamı kaçtır?", c: ["180°", "360°", "90°", "270°"], d: 0, a: "Tüm düzlemsel üçgenlerde iç açılar toplamı 180 derecedir." },
+            { s: "Bir eşkenar üçgenin bir iç açısı kaç derecedir?", c: ["90°", "60°", "45°", "120°"], d: 1, a: "180 / 3 = 60 derecedir." },
+            { s: "Karenin köşegenleri nasıl kesişir?", c: ["Paralel", "45 derece", "Dik", "Kesişmez"], d: 2, a: "Karede köşegenler birbirini dik ortalar." },
+            { s: "Çemberin en uzun kirişi hangisidir?", c: ["Yarıçap", "Teğet", "Yay", "Çap"], d: 3, a: "Merkezden geçen kiriş (çap) en uzundur." },
+            { s: "Dikdörtgenin kaç simetri ekseni vardır?", c: ["2", "4", "1", "0"], d: 0, a: "Kenarların orta noktalarından geçen 2 simetri ekseni vardır." }
+        ];
+        function gecerli(q) {
+            return q && typeof (q.s ?? q.q) === "string" && Array.isArray(q.c ?? q.opts) && (q.c ?? q.opts).length >= 2
+                && Number.isInteger(Number(q.d ?? q.a)) && Number(q.d ?? q.a) >= 0 && Number(q.d ?? q.a) < (q.c ?? q.opts).length;
+        }
+        const ham = (Array.isArray(V.sorular) ? V.sorular : []).filter(gecerli);
+        const kaynak = ham.length >= 3 ? ham : ORNEK;
+        const BASLIK = (V.baslik && String(V.baslik).trim()) || T.baslik;
+
+        // Şıkları karıştır: eski sürümde doğru cevap hep ilk butondaydı
+        function karistir(arr) {
+            const a = arr.slice();
+            for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+            return a;
+        }
+        function hazirla() {
+            return kaynak.map(q => {
+                const secenekler = (q.c ?? q.opts).map(String);
+                const dogru = Number(q.d ?? q.a);
+                const sirali = karistir(secenekler.map((t, i) => ({ t, ok: i === dogru })));
+                return { q: String(q.s ?? q.q), opts: sirali.map(x => x.t), a: sirali.findIndex(x => x.ok), r: String(q.a_aciklama ?? (typeof q.a === "string" ? q.a : "") ?? "") };
+            });
+        }
+
+        let questions = hazirla();
+        let qIndex = 0, pScore = 0, eScore = 0, dogruSayisi = 0, cevaplandi = false;
+
+        const $ = id => document.getElementById(id);
+        document.title = BASLIK;
+        $('wizard-title').innerText = BASLIK;
+        $('wizard-sub').innerText = T.alt;
+        $('start-btn').innerText = T.basla;
+        $('lbl-player').innerText = T.oyuncu;
+        $('lbl-enemy').innerText = T.rakip;
+        $('info-title').innerText = T.bilgi;
+        $('next-btn').innerText = T.devam;
+        $('again-btn').innerText = T.tekrar;
+
+        const video = $('arena-video');
+        const placeholder = $('video-placeholder');
+        video.onplaying = () => { placeholder.style.display = "none"; };
+        video.onended = () => closePopup();
+
+        function updateColor(val) { document.documentElement.style.setProperty('--neon-color', val); }
+
+        function playSound(id) {
+            const snd = $(id);
+            if (snd) { snd.currentTime = 0; snd.play().catch(() => {}); }
+        }
+
+        function startGame() {
+            document.body.classList.add('arena');
+            $('wizard-screen').style.display = 'none';
+            $('game-screen').style.display = 'flex';
+            loadQuestion();
+        }
+
+        // confirm() kullanılmaz: AI-LA çıktıyı iframe içinde gösterir, diyaloglar engellenebilir
+        function exitGame() { restartGame(); }
+
+        function restartGame() {
+            questions = hazirla();
+            qIndex = 0; pScore = 0; eScore = 0; dogruSayisi = 0;
+            $('player-hp-fill').style.width = "0%";
+            $('enemy-hp-fill').style.width = "0%";
+            $('result-modal').style.display = 'none';
+            $('video-popup').style.display = 'none';
+            $('game-screen').style.display = 'none';
+            $('wizard-screen').style.display = 'block';
+            document.body.classList.remove('arena');
+        }
+
+        function loadQuestion() {
+            if (qIndex >= questions.length) return endGame();
+            cevaplandi = false;
+            const panel = document.querySelector('.control-panel');
+            panel.classList.remove('slide-up-anim');
+            void panel.offsetWidth;
+            panel.classList.add('slide-up-anim');
+
+            $('q-counter').innerText = `${T.soru} ${qIndex + 1} / ${questions.length}`;
+            const q = questions[qIndex];
+            $('q-text').innerText = q.q;
+            const cont = $('opt-container');
+            cont.innerHTML = "";
+            q.opts.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'opt-btn'; btn.innerText = opt;
+                btn.onclick = () => checkAnswer(idx === q.a);
+                cont.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(isCorrect) {
+            if (cevaplandi) return;   // çift tıklama iki puan saymasın
+            cevaplandi = true;
+            const infoBox = $('info-box');
+            const motText = $('motivation-text');
+            const q = questions[qIndex];
+
+            placeholder.style.display = "flex";
+            if (isCorrect) {
+                dogruSayisi++;
+                placeholder.innerText = T.dogruCevap;
+                placeholder.style.color = "var(--neon-color)";
+                playSound('snd-success');
+                video.src = "assets/sirk_walking.mp4";
+                infoBox.style.display = q.r ? "flex" : "none";
+                $('info-text').innerText = q.r;
+                motText.innerText = T.harika;
+                motText.style.color = "var(--neon-color)";
+                pScore += (100 / questions.length);
+            } else {
+                placeholder.innerText = T.yanlisCevap;
+                placeholder.style.color = "#ff3333";
+                playSound('snd-fail');
+                video.src = "assets/sirk_falling.mp4";
+                infoBox.style.display = "flex";
+                $('info-text').innerText = `${T.dogru}: ${q.opts[q.a]}` + (q.r ? `\n${q.r}` : "");
+                motText.innerText = T.dikkat;
+                motText.style.color = "#ff3333";
+                eScore += (100 / questions.length);
+            }
+            $('video-popup').style.display = 'flex';
+            $('player-hp-fill').style.width = pScore + "%";
+            $('enemy-hp-fill').style.width = eScore + "%";
+            video.play().catch(() => {});
+        }
+
+        function closePopup() {
+            if ($('video-popup').style.display !== 'flex') return;
+            video.pause();
+            $('video-popup').style.display = 'none';
+            qIndex++;
+            loadQuestion();
+        }
+
+        function endGame() {
+            const img = $('result-img');
+            if (pScore >= eScore) {
+                img.src = "assets/sirk_win.webp";
+                img.classList.remove('kirp');
+                $('result-title').innerText = T.kazandin;
+                playSound('snd-win');
+            } else {
+                img.src = "assets/sirk_lost.webp";
+                img.classList.toggle('kirp', DIL !== "tr");
+                $('result-title').innerText = T.kaybettin;
+                playSound('snd-lose');
+            }
+            $('result-score').innerText = T.skor(dogruSayisi, questions.length);
+            $('result-modal').style.display = 'flex';
+        }
+    </script>
+</body>
+
+</html>
